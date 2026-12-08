@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>张天师去病符法 · 民俗查询</title>
+<style>
+  body{font-family:"Microsoft YaHei",sans-serif;max-width:720px;margin:0 auto;padding:20px;background:#f7f3e9;color:#3a2e1f}
+  h1{font-size:20px;text-align:center;color:#8b1a1a}
+  .warn{background:#fff3cd;border:1px solid #e0c068;padding:10px;border-radius:6px;font-size:13px;line-height:1.6;margin-bottom:16px}
+  .box{background:#fffdf7;border:1px solid #d8c9a3;border-radius:8px;padding:16px}
+  label{font-weight:bold;font-size:15px}
+  input{font-size:16px;padding:8px;margin:8px 0;border:1px solid #b8a67e;border-radius:4px;width:100%;box-sizing:border-box}
+  button{background:#8b1a1a;color:#fff;border:none;padding:10px 24px;border-radius:4px;font-size:16px;cursor:pointer;width:100%;margin-top:8px}
+  button:hover{background:#a52222}
+  #result{margin-top:18px;display:none}
+  .lunar{background:#f0e6d2;padding:10px;border-radius:6px;margin-bottom:12px;font-size:15px;text-align:center;font-weight:bold;color:#6b4a1a}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  td{border-bottom:1px dashed #d8c9a3;padding:9px 4px;vertical-align:top}
+  td:first-child{width:90px;color:#8b1a1a;font-weight:bold;white-space:nowrap}
+  .note{font-size:12px;color:#8a7a5c;margin-top:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<h1>张天师去病符法</h1>
+<div class="box">
+  <label>输入公历日期（自动转农历）：</label>
+  <input type="date" id="solar">
+  <button onclick="query()">查询</button>
+  <div id="result"></div>
+</div>
+<div class="note">公历转农历算法支持 1900–2100 年。原法按农历“初一到三十”对应，若遇农历廿九、三十缺失的月份，对应日可能不存在，属正常现象。</div>
+
+<script>
+/* ================= 农历算法（1900-2100） ================= */
+const LUNAR_INFO = [0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+0x06ca0,0x0b550,0x15355,0x04da0,0x0a5b0,0x14573,0x052b0,0x0a9a8,0x0e950,0x06aa0,
+0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b6a0,0x195a6,
+0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x05ac0,0x0ab60,0x096d5,0x092e0,
+0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0,
+0x14b63,0x09370,0x049f8,0x04970,0x064b0,0x168a6,0x0ea50,0x06b20,0x1a6c4,0x0aae0,
+0x0a2e0,0x0d2e3,0x0c960,0x0d557,0x0d4a0,0x0da50,0x05d55,0x056a0,0x0a6d0,0x055d4,
+0x052d0,0x0a9b8,0x0a950,0x0b4a0,0x0b6a6,0x0ad50,0x055a0,0x0aba4,0x0a5b0,0x052b0,
+0x0b273,0x06930,0x07337,0x06aa0,0x0ad50,0x14b55,0x04b60,0x0a570,0x054e4,0x0d160,
+0x0e968,0x0d520,0x0daa0,0x16aa6,0x056d0,0x04ae0,0x0a9d4,0x0a2d0,0x0d150,0x0f252,
+0x0d520];
+
+function lunarYearDays(y){let s=348;for(let i=0x8000;i>0x8;i>>=1){s+=(LUNAR_INFO[y-1900]&i)?1:0;}return s+leapDays(y);}
+function leapMonth(y){return LUNAR_INFO[y-1900]&0xf;}
+function leapDays(y){if(!leapMonth(y))return 0;return (LUNAR_INFO[y-1900]&0x10000)?30:29;}
+function monthDays(y,m){return (LUNAR_INFO[y-1900]&(0x10000>>m))?30:29;}
+
+function solarToLunar(y,m,d){
+  if(y<1900||y>2100) return null;
+  let offset=(Date.UTC(y,m-1,d)-Date.UTC(1900,0,31))/86400000;
+  let i, temp=0;
+  for(i=1900;i<2101&&offset>0;i++){temp=lunarYearDays(i);offset-=temp;}
+  if(offset<0){offset+=temp;i--;}
+  const year=i;
+  const leap=leapMonth(year);
+  let isLeap=false;
+  for(i=1;i<13&&offset>0;i++){
+    if(leap>0&&i==(leap+1)&&!isLeap){i--;isLeap=true;temp=leapDays(year);}
+    else{temp=monthDays(year,i);}
+    if(isLeap&&i==(leap+1))isLeap=false;
+    offset-=temp;
+  }
+  if(offset==0&&leap>0&&i==leap+1){if(isLeap)isLeap=false;else{isLeap=true;i--;}}
+  if(offset<0){offset+=temp;i--;}
+  const month=i;
+  const day=offset+1;
+  return {year,month,day,isLeap};
+}
+
+/* ================= 张天师去病符法数据 ================= */
+const DATA = {
+ 1:{dir:"东南路上",gui:"神使客死鬼",zheng:"头疼，乍寒乍热，起坐无力，饮食无味",paper:"黄纸五张",song:"东南四十步"},
+ 2:{dir:"东南方",gui:"家乡之老鬼",zheng:"头疼口乱不宁，热多冷少，肢无力，呕吐不止",paper:"白纸五张",song:"东南三十步"},
+ 3:{dir:"正北",gui:"家亲",zheng:"头疼，乍寒乍热不宁，饮食不进",paper:"黄钱五张",song:"正北二十步"},
+ 4:{dir:"东北",gui:"（未明言）",zheng:"手足沉重，头疼狂乱不宁，饮食呕吐",paper:"黄钱五张",song:"东北五十步"},
+ 5:{dir:"东北",gui:"石榴鬼（鬼在床头坐）",zheng:"乍寒乍热，呕吐不止",paper:"黄钱五张",song:"东北五十步"},
+ 6:{dir:"正东",gui:"树神使黄头鬼（鬼在卧床、衣服上坐）",zheng:"四肢沉重，霍乱不宁，遍身疼痛",paper:"白钱五张",song:"正东四十步"},
+ 7:{dir:"东南",gui:"土地家神使老母鬼（鬼在卧床东坐北）",zheng:"呕逆寒热，手足沉重",paper:"白钱五张",song:"东南三十步"},
+ 8:{dir:"东北",gui:"土地使妇人",zheng:"膝脚疼痛，四肢无力，乍寒乍热，饮食不思",paper:"黄钱五张",song:"东北二十步"},
+ 9:{dir:"正南",gui:"亲少年妇人鬼",zheng:"呕吐，四肢无力，手足沉重，坐卧不安",paper:"白钱五张",song:"正北三十步"},
+ 10:{dir:"正东",gui:"（未明言）",zheng:"先轻后重，手足如打，头痛心恍惚，乍寒乍热不思饮食",paper:"白钱五张",song:"正东四十步"},
+ 11:{dir:"正北",gui:"抂死妇人鬼",zheng:"上热下寒，呕吐酸水，沉重，不思饮食",paper:"黄钱五张",song:"西南四十步"},
+ 12:{dir:"东北",gui:"土地家亲",zheng:"先轻后重，呕吐不宁，起卧不安，四肢寒冷",paper:"白钱五张",song:"东北三十步"},
+ 13:{dir:"东北",gui:"亲男子少亡鬼",zheng:"霍乱，恍惚不宁，饮食无味",paper:"黄钱五张",song:"正北五十步"},
+ 14:{dir:"正东",gui:"家神引鬼",zheng:"手足冷，霍乱坐卧不安，饮食无味",paper:"白钱五张",song:"东南三十步"},
+ 15:{dir:"正南",gui:"水火二神",zheng:"寒热沉重，呕吐心乱，不思饮食（鬼在床头坐）",paper:"白钱五张",song:"正南三十步"},
+ 16:{dir:"西南",gui:"家亲鬼自作",zheng:"头痛，鬼在病人身上坐，乍寒乍热，四肢沉重",paper:"黄钱三张",song:"西南四十步"},
+ 17:{dir:"正西",gui:"少年女子鬼",zheng:"头疼，手足如火，坐卧不宁，寒热不分",paper:"黄钱五张",song:"正西三十步"},
+ 18:{dir:"西南",gui:"借物吃食上得之",zheng:"乍寒乍热，霍乱不安，饮食无味（鬼在床东南坐）",paper:"白钱五张",song:"西南四十步"},
+ 19:{dir:"正北",gui:"抂死妇人鬼",zheng:"上热下冷，呕吐酸水，沉重不思饮食",paper:"黄钱五张",song:"西南三十步"},
+ 20:{dir:"正东北",gui:"土地使家亲",zheng:"先轻后重，呕吐不宁，起卧不安，四肢无力",paper:"白钱五张",song:"东北五十步"},
+ 21:{dir:"东北",gui:"家亲少年男鬼",zheng:"霍乱恍惚不宁，坐卧不安，饮食无味",paper:"黄钱五张",song:"正北四十步"},
+ 22:{dir:"正东",gui:"井神引鬼兵",zheng:"手足皆冷，霍乱不宁，坐卧不安，饮食无味",paper:"黄钱五张",song:"东南三十步"},
+ 23:{dir:"正南",gui:"西冲五道山神侠客死鬼",zheng:"睡卧不安，肚疼霍乱，饮食无味",paper:"白钱五张",song:"西南四十步"},
+ 24:{dir:"西南",gui:"因将老母不葬鬼",zheng:"四肢沉重，寒热呕逆",paper:"黄钱五张",song:"东南五十步"},
+ 25:{dir:"正西",gui:"金神使老子鬼（鬼在卧处坐）",zheng:"头重身沉，不思饮食",paper:"白钱七张",song:"正西四十步"},
+ 26:{dir:"西北",gui:"北方火神使和尚家亲鬼（鬼在背脊上坐）",zheng:"头疼恍惚不宁",paper:"黄钱五张",song:"西北五十步"},
+ 27:{dir:"正东",gui:"东方神使小男子不合鬼",zheng:"头疼狂乱，乍寒乍热，呕吐恶心",paper:"黄钱三张",song:"正东三十步"},
+ 28:{dir:"正北",gui:"金神使家室小女子鬼",zheng:"头疼发热，起坐不安，不思饮食",paper:"白钱五张",song:"正西四十步"},
+ 29:{dir:"东南",gui:"土地使家亲（鬼在西南器物上坐）",zheng:"头疼沉重，乍寒乍热，饮食无味",paper:"白钱七张",song:"东南三十步"},
+ 30:{dir:"东北",gui:"山神使男子鬼",zheng:"头疼脑痛，恍惚不宁，不思饮食",paper:"黄钱五张",song:"西北四十步"}
+};
+const cnNum=["","一","二","三","四","五","六","七","八","九","十","十一","十二"];
+const cnDay=["","初一","初二","初三","初四","初五","初六","初七","初八","初九","初十","十一","十二","十三","十四","十五","十六","十七","十八","十九","二十","廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];
+
+/* 默认今天 */
+document.getElementById('solar').value = new Date().toISOString().slice(0,10);
+
+function query(){
+  const val = document.getElementById('solar').value;
+  if(!val){alert('请选择公历日期');return;}
+  const [y,m,d] = val.split('-').map(Number);
+  const l = solarToLunar(y,m,d);
+  const box = document.getElementById('result');
+  box.style.display='block';
+  if(!l){box.innerHTML='<p style="color:#8b1a1a">该日期超出 1900–2100 年支持范围。</p>';return;}
+  const lunarStr = `农历 ${l.year}年 ${l.isLeap?'闰':''}${cnNum[l.month]}月 ${cnDay[l.day]}`;
+  const v = DATA[l.day];
+  if(!v){
+    box.innerHTML = `<div class="lunar">${lunarStr}</div><p>农历第 ${l.day} 日（该月无三十日），原法无对应条目。</p>`;
+    return;
+  }
+  box.innerHTML = `
+  <div class="lunar">公历 ${y}年${m}月${d}日 → ${lunarStr}</div>
+  <table>
+    <tr><td>对应日</td><td>${cnDay[l.day]}（农历第${l.day}日）</td></tr>
+    <tr><td>得病方位</td><td>${v.dir}</td></tr>
+    <tr><td>民俗说法</td><td>${v.gui}作祟</td></tr>
+    <tr><td>症状描述</td><td>${v.zheng}</td></tr>
+    <tr><td>用纸</td><td>${v.paper}</td></tr>
+    <tr><td>送之方向</td><td>向${v.song}送之</td></tr>
+  </table>
+  <p class="note">叩齿三通：象征肃敬与启启灵。 
+含净水一口：保持清净。
+面向指定方位喷水（噀水）：通常为东方或东南。 
+默念咒语：
+“赫赫扬扬，日出东方，吾赦此符，普扫不祥，口吐三味之火，符飞门邑之光，捉怪天蓬力士破疾，用秽迹金刚降伏妖怪，化为吉祥，急急如律令敕。”
+焚化符纸并按步数送之：依日期、方向、步数执行。</p>`;
+}
+</script>
+</body>
+</html>
